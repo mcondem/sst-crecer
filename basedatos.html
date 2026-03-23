@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRECER IFD – Base de Datos SST</title>
+<script src="datos.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --primary:#004d22; --accent:#007534; --success:#007534;
+  --warning:#F89A1C; --danger:#dc2626; --bg:#f5faf6;
+  --card:#fff; --border:#c8e8d4; --text:#1a3d1a; --muted:#5a8c6a;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);}
+
+/* HEADER */
+.hdr{
+  background:linear-gradient(135deg,#003d1a 0%,#007534 65%,#F89A1C 100%);
+  height:64px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 28px;box-shadow:0 3px 12px rgba(0,0,0,.3);
+  position:sticky;top:0;z-index:100;
+}
+.hdr-left{display:flex;align-items:center;gap:14px;}
+.hdr-logo{width:42px;height:42px;background:rgba(255,255,255,.15);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,.3);}
+.hdr-logo svg{width:22px;height:22px;stroke:white;fill:none;stroke-width:2;}
+.hdr-title{color:white;}
+.hdr-title b{font-size:18px;font-weight:800;letter-spacing:2px;display:block;}
+.hdr-title small{font-size:11px;opacity:.65;letter-spacing:.5px;}
+.hdr-right{display:flex;align-items:center;gap:10px;}
+.btn-hdr{padding:7px 16px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;
+  border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.15);color:white;
+  text-decoration:none;display:flex;align-items:center;gap:6px;transition:all .2s;}
+.btn-hdr:hover{background:rgba(255,255,255,.25);}
+.btn-hdr svg{width:14px;height:14px;stroke:white;fill:none;stroke-width:2;}
+.hdr-user{font-size:12px;color:rgba(255,255,255,.75);display:flex;align-items:center;gap:6px;}
+.hdr-user svg{width:16px;height:16px;stroke:white;fill:none;stroke-width:2;}
+
+/* WRAP */
+.wrap{max-width:1200px;margin:0 auto;padding:24px 20px;}
+
+/* CARD */
+.card{background:white;border-radius:14px;border:1px solid var(--border);
+  margin-bottom:20px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.06);}
+.card-hdr{padding:16px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+.card-hdr h2{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;}
+.card-hdr h2 svg{width:18px;height:18px;stroke:var(--accent);fill:none;stroke-width:2;}
+.card-hdr p{font-size:12px;color:var(--muted);margin-top:3px;}
+.card-body{padding:20px 24px;}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+@media(max-width:700px){.stats-grid{grid-template-columns:repeat(2,1fr);}}
+.stat-box{background:white;border:1px solid var(--border);border-radius:12px;
+  padding:16px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.05);}
+.stat-box.green{border-left:4px solid var(--success);}
+.stat-box.orange{border-left:4px solid var(--warning);}
+.stat-box.red{border-left:4px solid var(--danger);}
+.stat-box.blue{border-left:4px solid #0891b2;}
+.stat-num{font-size:28px;font-weight:800;color:var(--accent);}
+.stat-label{font-size:11px;color:var(--muted);font-weight:600;margin-top:2px;}
+
+/* SUBTABS */
+.subtabs{display:flex;background:#f0f7f3;border-radius:10px;padding:4px;gap:4px;margin-bottom:20px;}
+.subtab{flex:1;padding:10px;text-align:center;border-radius:7px;cursor:pointer;
+  font-size:12px;font-weight:600;color:var(--muted);transition:all .2s;}
+.subtab:hover{background:rgba(255,255,255,.7);}
+.subtab.active{background:white;color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.1);}
+
+/* SEARCH */
+.search-bar{
+  width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:8px;
+  font-size:13px;outline:none;color:var(--text);background:white;transition:border-color .2s;
+  margin-bottom:14px;
+}
+.search-bar:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,117,52,.1);}
+
+/* TABLE */
+.db-table-wrap{overflow:auto;border-radius:8px;border:1px solid var(--border);max-height:520px;}
+.db-table{width:100%;border-collapse:collapse;font-size:12px;}
+.db-table th{
+  background:#f0f7f3;padding:9px 12px;text-align:left;
+  font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.6px;white-space:nowrap;position:sticky;top:0;z-index:1;
+  border-bottom:2px solid var(--border);
+}
+.db-table td{padding:8px 12px;border-bottom:1px solid #eef7f1;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis;}
+.db-table tr:last-child td{border-bottom:none;}
+.db-table tr:hover td{background:#f5faf6;}
+.db-table td:first-child{font-weight:700;color:var(--accent);}
+
+/* EMPTY */
+.empty-state{padding:48px;text-align:center;color:var(--muted);}
+.empty-state svg{width:48px;height:48px;stroke:var(--border);fill:none;stroke-width:1.5;margin-bottom:12px;}
+
+/* BTN */
+.btn{padding:9px 20px;border-radius:8px;font-size:12px;font-weight:700;
+  cursor:pointer;transition:all .2s;border:none;display:inline-flex;align-items:center;gap:6px;}
+.btn-success{background:var(--success);color:white;}
+.btn-success:hover{background:#005f28;}
+.btn-secondary{background:#e5e7eb;color:#374151;}
+.btn-secondary:hover{background:#d1d5db;}
+.btn-orange{background:var(--warning);color:white;}
+.btn-orange:hover{background:#d97706;}
+
+/* TOAST */
+.toast-container{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:9999;}
+.toast{padding:12px 18px;border-radius:10px;color:white;font-size:13px;font-weight:600;
+  box-shadow:0 4px 14px rgba(0,0,0,.2);animation:slideIn .3s ease;max-width:340px;}
+@keyframes slideIn{from{transform:translateX(120px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* ACCESS DENIED */
+.access-denied{
+  max-width:480px;margin:80px auto;text-align:center;
+  background:white;border-radius:16px;border:1px solid var(--border);
+  padding:48px 32px;box-shadow:0 4px 20px rgba(0,0,0,.08);
+}
+.access-denied svg{width:56px;height:56px;stroke:#dc2626;fill:none;stroke-width:1.5;margin-bottom:16px;}
+.access-denied h2{font-size:20px;color:#dc2626;margin-bottom:8px;}
+.access-denied p{color:var(--muted);font-size:14px;margin-bottom:24px;}
+
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:#a8d4b8;border-radius:3px;}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-left">
+    <div class="hdr-logo">
+      <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4.03 3-9 3S3 13.66 3 12"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/></svg>
+    </div>
+    <div class="hdr-title">
+      <b>CRECER IFD</b>
+      <small>Base de Datos — Sistema SST</small>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="hdr-user">
+      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span id="hdrUser">—</span>
+    </div>
+    <a href="formulario.html" class="btn-hdr">
+      <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      Formulario
+    </a>
+    <a href="index.html" class="btn-hdr">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </a>
+  </div>
+</header>
+
+<!-- CONTENT -->
+<div class="wrap" id="mainContent" style="display:none;">
+
+  <!-- Stats -->
+  <div class="stats-grid" id="dbStats">
+    <div class="stat-box green"><div class="stat-num" id="stSuc">—</div><div class="stat-label">Sucursales</div></div>
+    <div class="stat-box blue"><div class="stat-num" id="stCom">—</div><div class="stat-label">Comités Mixtos</div></div>
+    <div class="stat-box orange"><div class="stat-num" id="stPg">—</div><div class="stat-label">Planes PGSST</div></div>
+    <div class="stat-box red"><div class="stat-num" id="stAcc">—</div><div class="stat-label">Accidentes</div></div>
+  </div>
+
+  <!-- Exportar todo -->
+  <div style="display:flex;gap:10px;justify-content:flex-end;margin-bottom:20px;flex-wrap:wrap;">
+    <button class="btn btn-secondary" onclick="exportarTodoJSON()">📄 Exportar todo (JSON)</button>
+    <button class="btn btn-orange" onclick="exportarTodoExcel()">📊 Exportar todo (Excel — 4 hojas)</button>
+  </div>
+
+  <!-- Tabla principal -->
+  <div class="card">
+    <div class="card-hdr">
+      <div>
+        <h2>
+          <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4.03 3-9 3S3 13.66 3 12"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/></svg>
+          <span id="dbTabTitle">Sucursales</span>
+        </h2>
+        <p id="dbTabCount">0 registros</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-secondary" onclick="exportarTablaJSON()">📄 JSON</button>
+        <button class="btn btn-success" onclick="exportarTablaExcel()">📊 Excel</button>
+      </div>
+    </div>
+    <div class="card-body">
+
+      <!-- Subtabs -->
+      <div class="subtabs">
+        <div class="subtab active" id="dst-suc" onclick="setDbTab('suc')">📋 Sucursales</div>
+        <div class="subtab" id="dst-com" onclick="setDbTab('com')">👥 Comité Mixto</div>
+        <div class="subtab" id="dst-pg"  onclick="setDbTab('pg')">📑 PGSST</div>
+        <div class="subtab" id="dst-acc" onclick="setDbTab('acc')">⚠️ Accidentes</div>
+      </div>
+
+      <!-- Búsqueda -->
+      <input id="dbSearch" class="search-bar" type="text"
+        placeholder="🔍 Buscar en esta tabla (cualquier campo)..."
+        oninput="renderDbTabla()">
+
+      <!-- Tabla -->
+      <div class="db-table-wrap">
+        <div id="dbTabla">
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4.03 3-9 3S3 13.66 3 12"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/></svg>
+            <p>Cargando datos...</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- /wrap -->
+
+<!-- ACCESS DENIED (se muestra si no tiene permisos) -->
+<div id="accessDenied" style="display:none;">
+  <div class="access-denied">
+    <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    <h2>Acceso Restringido</h2>
+    <p>Esta sección requiere permisos de Administrador o Responsable SST.</p>
+    <a href="index.html" class="btn btn-success">Ir al Dashboard</a>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ============================================================
+//  DATOS — declarados antes del IIFE para evitar TDZ con 'let'
+// ============================================================
+let DB = { sucursales:[], coordenadas:{}, comite_mixto:[], pgsst:[], accidentes:[] };
+let currentDbTab = 'suc';
+
+// ============================================================
+//  AUTENTICACIÓN — solo admin y editor (sst)
+// ============================================================
+(function() {
+  const s = localStorage.getItem('sst_auth');
+  if (!s) { window.location.href = 'login.html'; return; }
+  try {
+    const auth = JSON.parse(s);
+    const EXPIRY = 8 * 60 * 60 * 1000;
+    if (Date.now() - auth.time > EXPIRY) {
+      localStorage.removeItem('sst_auth');
+      window.location.href = 'login.html'; return;
+    }
+    document.getElementById('hdrUser').textContent = auth.name || auth.user;
+    if (auth.role === 'viewer') {
+      document.getElementById('accessDenied').style.display = 'block';
+      return;
+    }
+    document.getElementById('mainContent').style.display = 'block';
+    initDB();
+  } catch(e) {
+    // Solo redirigir si no hay auth válida, no por errores internos
+    const s2 = localStorage.getItem('sst_auth');
+    if (!s2) { window.location.href = 'login.html'; }
+    else { console.error('Error en basedatos.html:', e); }
+  }
+})();
+
+function initDB() {
+  const s = localStorage.getItem('sst_data');
+  if (s) {
+    try {
+      const p = JSON.parse(s);
+      if (p && p.sucursales && p.sucursales.length > 0) { DB = p; }
+    } catch(e) { localStorage.removeItem('sst_data'); }
+  }
+  if (!(DB.sucursales||[]).length && typeof DATOS_INICIALES !== 'undefined') {
+    DB = JSON.parse(JSON.stringify(DATOS_INICIALES));
+    localStorage.setItem('sst_data', JSON.stringify(DB));
+  }
+  renderStats();
+  renderDbTabla();
+}
+
+function renderStats() {
+  document.getElementById('stSuc').textContent = (DB.sucursales||[]).length;
+  document.getElementById('stCom').textContent = (DB.comite_mixto||[]).length;
+  document.getElementById('stPg').textContent  = (DB.pgsst||[]).length;
+  document.getElementById('stAcc').textContent = (DB.accidentes||[]).length;
+}
+
+// ============================================================
+//  VISOR DE TABLA
+// ============================================================
+function setDbTab(t) {
+  currentDbTab = t;
+  ['suc','com','pg','acc'].forEach(x => {
+    document.getElementById('dst-'+x).classList.toggle('active', x===t);
+  });
+  document.getElementById('dbSearch').value = '';
+  renderDbTabla();
+}
+
+function renderDbTabla() {
+  const t = currentDbTab;
+  const q = (document.getElementById('dbSearch').value||'').toLowerCase().trim();
+  const map = {
+    suc: { data: DB.sucursales||[],   title:'Sucursales' },
+    com: { data: DB.comite_mixto||[], title:'Comité Mixto' },
+    pg:  { data: DB.pgsst||[],        title:'Plan GSST' },
+    acc: { data: DB.accidentes||[],   title:'Accidentes' }
+  };
+  const { data, title } = map[t];
+  const filtered = q ? data.filter(r => JSON.stringify(r).toLowerCase().includes(q)) : data;
+
+  document.getElementById('dbTabTitle').textContent = title;
+  document.getElementById('dbTabCount').textContent =
+    filtered.length === data.length
+      ? `${data.length} registros`
+      : `${filtered.length} de ${data.length} registros (filtrado)`;
+
+  if (!data.length) {
+    document.getElementById('dbTabla').innerHTML = `
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4.03 3-9 3S3 13.66 3 12"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/></svg>
+        <p>Sin datos. Vaya al <a href="formulario.html" style="color:var(--accent)">Formulario</a> y cargue los archivos Excel.</p>
+      </div>`;
+    return;
+  }
+  if (!filtered.length) {
+    document.getElementById('dbTabla').innerHTML = '<div class="empty-state"><p>Sin resultados para la búsqueda.</p></div>';
+    return;
+  }
+
+  const cols = Object.keys(filtered[0]);
+  const rows = filtered.slice(0, 300);
+  const more = filtered.length > 300
+    ? `<tr><td colspan="${cols.length}" style="padding:10px 14px;text-align:center;background:#f0f7f3;font-size:11px;color:var(--muted);">
+        Mostrando 300 de ${filtered.length} registros — use la búsqueda para filtrar
+       </td></tr>`
+    : '';
+
+  document.getElementById('dbTabla').innerHTML = `
+    <table class="db-table">
+      <thead><tr>${cols.map(c=>`<th title="${c}">${c}</th>`).join('')}</tr></thead>
+      <tbody>
+        ${rows.map(r=>`<tr>${cols.map(c=>`<td title="${r[c]??''}">${r[c]??''}</td>`).join('')}</tr>`).join('')}
+        ${more}
+      </tbody>
+    </table>`;
+}
+
+// ============================================================
+//  EXPORTAR
+// ============================================================
+function exportarTablaExcel() {
+  const map = { suc: DB.sucursales, com: DB.comite_mixto, pg: DB.pgsst, acc: DB.accidentes };
+  const names = { suc:'Sucursales', com:'Comite_Mixto', pg:'PGSST', acc:'Accidentes' };
+  const data = map[currentDbTab]||[];
+  if (!data.length) { toast('Sin datos para exportar','warn'); return; }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), names[currentDbTab]);
+  XLSX.writeFile(wb, `SST_${names[currentDbTab]}_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast(`✅ Excel exportado: ${names[currentDbTab]}.xlsx`, 'success');
+}
+
+function exportarTablaJSON() {
+  const map = { suc: DB.sucursales, com: DB.comite_mixto, pg: DB.pgsst, acc: DB.accidentes };
+  const names = { suc:'sucursales', com:'comite_mixto', pg:'pgsst', acc:'accidentes' };
+  const data = map[currentDbTab]||[];
+  if (!data.length) { toast('Sin datos para exportar','warn'); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download = `SST_${names[currentDbTab]}_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  toast('✅ JSON exportado', 'success');
+}
+
+function exportarTodoExcel() {
+  if (!(DB.sucursales||[]).length) { toast('No hay datos en el sistema','warn'); return; }
+  const wb = XLSX.utils.book_new();
+  [{data:DB.sucursales||[],name:'Sucursales'},{data:DB.comite_mixto||[],name:'Comite_Mixto'},
+   {data:DB.pgsst||[],name:'PGSST'},{data:DB.accidentes||[],name:'Accidentes'}
+  ].forEach(t => { if(t.data.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(t.data), t.name); });
+  XLSX.writeFile(wb, `SST_BaseDatos_Completa_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast('✅ Base de datos completa exportada a Excel (4 hojas)', 'success');
+}
+
+function exportarTodoJSON() {
+  if (!(DB.sucursales||[]).length) { toast('No hay datos en el sistema','warn'); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(DB,null,2)],{type:'application/json'}));
+  a.download = `SST_BaseDatos_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  toast('✅ JSON completo exportado', 'success');
+}
+
+// ============================================================
+//  TOAST
+// ============================================================
+function toast(msg, type='info') {
+  const colors = {success:'#007534', error:'#dc2626', info:'#0891b2', warn:'#F89A1C'};
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.style.background = colors[type]||colors.info;
+  el.textContent = msg;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .4s'; setTimeout(()=>el.remove(),400); },3500);
+}
+
+// Sincronizar si el formulario actualiza datos
+try {
+  const bc = new BroadcastChannel('sst_canal');
+  bc.onmessage = function(e) {
+    if (e.data && e.data.tipo === 'datos_actualizados') {
+      const s = localStorage.getItem('sst_data');
+      if (s) { try { DB = JSON.parse(s); renderStats(); renderDbTabla(); toast('✅ Datos sincronizados','success'); } catch(err){} }
+    }
+  };
+} catch(e) {}
+</script>
+</body>
+</html>

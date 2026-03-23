@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRECER IFD – Gestión de Datos SST</title>
+<script src="datos.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --primary:#004d22; --accent:#007534; --success:#007534;
+  --warning:#F89A1C; --danger:#dc2626; --bg:#f5faf6;
+  --card:#fff; --border:#c8e8d4; --text:#1a3d1a; --muted:#5a8c6a;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);}
+
+/* HEADER */
+.hdr{
+  background:linear-gradient(135deg,#003d1a 0%,#007534 65%,#F89A1C 100%);
+  height:64px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 28px;box-shadow:0 3px 12px rgba(0,0,0,.3);
+  position:sticky;top:0;z-index:100;
+}
+.hdr-left{display:flex;align-items:center;gap:14px;}
+.hdr-logo{width:42px;height:42px;background:rgba(255,255,255,.15);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,.3);}
+.hdr-logo svg{width:22px;height:22px;stroke:white;fill:none;stroke-width:2;}
+.hdr-title{color:white;}
+.hdr-title b{font-size:18px;font-weight:800;letter-spacing:2px;display:block;}
+.hdr-title small{font-size:11px;opacity:.65;letter-spacing:.5px;}
+.hdr-right{display:flex;align-items:center;gap:10px;}
+.btn-hdr{padding:7px 16px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;
+  border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.15);color:white;
+  text-decoration:none;display:flex;align-items:center;gap:6px;transition:all .2s;}
+.btn-hdr:hover{background:rgba(255,255,255,.25);}
+.btn-hdr svg{width:14px;height:14px;stroke:white;fill:none;stroke-width:2;}
+.hdr-user{font-size:12px;color:rgba(255,255,255,.75);display:flex;align-items:center;gap:6px;}
+.hdr-user svg{width:16px;height:16px;stroke:white;fill:none;stroke-width:2;}
+
+/* BANNER DE MODO */
+.mode-banner{
+  display:flex;align-items:stretch;margin:0;
+  border-bottom:3px solid var(--border);background:white;
+}
+.mode-btn{
+  flex:1;padding:18px 20px;cursor:pointer;text-align:center;
+  border:none;background:white;transition:all .25s;position:relative;
+  border-bottom:4px solid transparent;margin-bottom:-3px;
+}
+.mode-btn:hover{background:#f8fbff;}
+.mode-btn.active{background:#f0f7ff;border-bottom-color:var(--accent);}
+.mode-btn .mode-num{
+  width:32px;height:32px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-size:14px;font-weight:800;margin:0 auto 8px;
+  background:#e5e7eb;color:#6b7280;transition:all .25s;
+}
+.mode-btn.active .mode-num{background:var(--accent);color:white;}
+.mode-btn .mode-name{font-size:13px;font-weight:700;color:var(--text);}
+.mode-btn .mode-desc{font-size:11px;color:var(--muted);margin-top:2px;}
+.mode-divider{width:1px;background:var(--border);margin:16px 0;}
+
+/* CONTAINER */
+.wrap{max-width:980px;margin:0 auto;padding:24px 20px;}
+
+/* PANES */
+.pane{display:none;}.pane.active{display:block;}
+
+/* CARD */
+.card{background:white;border-radius:14px;border:1px solid var(--border);
+  margin-bottom:20px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.06);}
+.card-hdr{padding:16px 24px;display:flex;align-items:center;justify-content:space-between;}
+.card-hdr h2{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;}
+.card-hdr h2 svg{width:18px;height:18px;stroke:var(--accent);fill:none;stroke-width:2;}
+.card-hdr p{font-size:12px;color:var(--muted);margin-top:3px;}
+.card-body{padding:24px;}
+
+/* PASO STEPS */
+.steps{display:flex;gap:0;margin-bottom:28px;border-radius:10px;overflow:hidden;border:1px solid var(--border);}
+.step{flex:1;padding:14px 18px;background:#f8fbff;text-align:center;position:relative;}
+.step:not(:last-child)::after{
+  content:'→';position:absolute;right:-10px;top:50%;transform:translateY(-50%);
+  font-size:16px;color:var(--muted);z-index:1;
+}
+.step.done{background:#dcfce7;}.step.active{background:#dbeafe;}
+.step-num{font-size:20px;margin-bottom:4px;}
+.step-label{font-size:11px;font-weight:700;color:var(--text);}
+.step-sub{font-size:10px;color:var(--muted);}
+
+/* IMPORT ZONE */
+.drop-zone{
+  border:2px dashed var(--border);border-radius:12px;padding:40px 24px;
+  text-align:center;cursor:pointer;transition:all .2s;background:#f8fbff;
+}
+.drop-zone:hover,.drop-zone.over{border-color:var(--accent);background:#eef5ff;}
+.drop-icon{font-size:48px;margin-bottom:12px;}
+.drop-title{font-size:16px;font-weight:700;color:var(--text);margin-bottom:4px;}
+.drop-sub{font-size:12px;color:var(--muted);}
+
+/* STATS GRID */
+.stats-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:20px 0;}
+@media(max-width:700px){.stats-grid{grid-template-columns:repeat(2,1fr);}}
+.stat-box{background:#f8fbff;border:1px solid var(--border);border-radius:10px;
+  padding:14px;text-align:center;}
+.stat-num{font-size:26px;font-weight:800;color:var(--accent);}
+.stat-label{font-size:11px;color:var(--muted);font-weight:600;margin-top:2px;}
+
+/* FORM */
+.section-ttl{
+  font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.8px;margin:22px 0 12px;padding-bottom:6px;
+  border-bottom:2px solid var(--border);display:flex;align-items:center;gap:6px;
+}
+.section-ttl:first-of-type{margin-top:0;}
+.fg{display:flex;flex-direction:column;gap:5px;}
+.fg label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+.fg input,.fg select,.fg textarea{
+  padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;
+  font-size:13px;color:var(--text);background:white;outline:none;transition:border-color .2s;
+}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--accent);}
+.fg textarea{resize:vertical;min-height:58px;}
+.req{color:var(--danger);}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+.grid-4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px;}
+@media(max-width:700px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}}
+
+/* SUBTABS */
+.subtabs{display:flex;background:#f0f4f8;border-radius:10px;padding:4px;gap:4px;margin-bottom:20px;}
+.subtab{flex:1;padding:10px;text-align:center;border-radius:7px;cursor:pointer;
+  font-size:12px;font-weight:600;color:var(--muted);transition:all .2s;}
+.subtab:hover{background:rgba(255,255,255,.7);}
+.subtab.active{background:white;color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.1);}
+
+/* BTN */
+.btn-row{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap;}
+.btn{padding:10px 22px;border-radius:8px;font-size:13px;font-weight:700;
+  cursor:pointer;transition:all .2s;border:none;}
+.btn-primary{background:var(--accent);color:white;}
+.btn-primary:hover{background:#155e9a;transform:translateY(-1px);}
+.btn-success{background:var(--success);color:white;}
+.btn-success:hover{background:#128a3a;transform:translateY(-1px);}
+.btn-danger{background:var(--danger);color:white;}
+.btn-danger:hover{background:#b91c1c;}
+.btn-secondary{background:#e5e7eb;color:#374151;}
+.btn-secondary:hover{background:#d1d5db;}
+.btn-warning{background:var(--warning);color:white;}
+.btn-lg{padding:13px 28px;font-size:14px;}
+
+/* BADGE */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;
+  border-radius:20px;font-size:11px;font-weight:700;}
+.badge-ok{background:#dcfce7;color:#16a34a;}
+.badge-warn{background:#fef9c3;color:#ca8a04;}
+.badge-err{background:#fee2e2;color:#dc2626;}
+.badge-info{background:#e0f2fe;color:#0369a1;}
+
+/* RECORD LIST */
+.rec-list{border:1px solid var(--border);border-radius:8px;max-height:280px;overflow-y:auto;}
+.rec-item{display:flex;align-items:center;gap:10px;padding:10px 14px;
+  border-bottom:1px solid #f0f4f8;font-size:13px;}
+.rec-item:last-child{border-bottom:none;}
+.rec-item:hover{background:#f8fbff;}
+.rec-id{font-weight:700;color:var(--accent);min-width:90px;}
+.rec-name{flex:1;color:var(--text);}
+.rec-meta{font-size:11px;color:var(--muted);}
+.rec-acts{display:flex;gap:6px;flex-shrink:0;}
+.btn-xs{padding:4px 10px;font-size:11px;border-radius:6px;cursor:pointer;
+  border:none;font-weight:600;transition:all .15s;}
+.btn-xs-pri{background:var(--accent);color:white;}
+.btn-xs-pri:hover{background:#155e9a;}
+.btn-xs-del{background:#fee2e2;color:var(--danger);}
+.btn-xs-del:hover{background:#fca5a5;}
+
+/* ALERT */
+.alert{padding:12px 16px;border-radius:8px;font-size:13px;font-weight:500;margin-bottom:14px;}
+.alert-ok{background:#dcfce7;border:1px solid #86efac;color:#166534;}
+.alert-warn{background:#fef9c3;border:1px solid #fde047;color:#713f12;}
+.alert-err{background:#fee2e2;border:1px solid #fca5a5;color:#7f1d1d;}
+.alert-info{background:#dbeafe;border:1px solid #93c5fd;color:#1e3a8a;}
+
+/* PROGRESS */
+.prog-wrap{margin:12px 0;}
+.prog-bar-bg{height:10px;background:#e5e7eb;border-radius:5px;overflow:hidden;}
+.prog-bar-fill{height:100%;background:var(--accent);border-radius:5px;transition:width .4s;}
+
+/* TOAST */
+.toast-container{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:9999;}
+.toast{padding:12px 18px;border-radius:10px;color:white;font-size:13px;font-weight:600;
+  box-shadow:0 4px 14px rgba(0,0,0,.2);animation:slideIn .3s ease;max-width:340px;}
+@keyframes slideIn{from{transform:translateX(120px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:#f0f4f8;}
+::-webkit-scrollbar-thumb{background:#c5d5e5;border-radius:3px;}
+
+/* FILE EXPECTED */
+.file-expected{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  background:white;border:1px solid var(--border);border-radius:8px;
+  font-size:13px;color:var(--text);transition:all .2s;
+}
+.file-expected.loaded{border-color:var(--success);background:#f0fdf4;}
+.file-expected.loaded .fe-ico::after{content:' ✅';}
+.fe-ico{font-size:20px;flex-shrink:0;}
+.fe-sub{font-size:11px;color:var(--muted);margin-top:1px;}
+
+/* FILE CARD */
+.file-card{
+  background:white;border:1px solid var(--border);border-radius:10px;
+  padding:14px;text-align:center;position:relative;
+}
+.file-card.ok{border-color:var(--success);}
+.file-card.err{border-color:var(--danger);}
+.file-card-ico{font-size:28px;margin-bottom:6px;}
+.file-card-name{font-size:11px;font-weight:700;color:var(--text);
+  word-break:break-all;margin-bottom:4px;}
+.file-card-status{font-size:11px;color:var(--muted);}
+.file-card-remove{
+  position:absolute;top:6px;right:8px;background:none;border:none;
+  font-size:14px;cursor:pointer;color:var(--muted);line-height:1;
+  padding:2px;
+}
+.file-card-remove:hover{color:var(--danger);}
+
+/* VERIF TABLE */
+.verif-table{width:100%;border-collapse:collapse;font-size:12px;}
+.verif-table th{background:#f0f4f8;padding:8px 12px;text-align:left;
+  font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;
+  position:sticky;top:0;z-index:1;}
+.verif-table td{padding:8px 12px;border-bottom:1px solid #f0f4f8;}
+.verif-table tr:last-child td{border-bottom:none;}
+.verif-table tr:hover td{background:#f8fbff;}
+
+/* DB TABLE SCROLL */
+#pane3 .card-body>div:last-child{max-height:500px;overflow-y:auto;overflow-x:auto;}
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header class="hdr">
+  <div class="hdr-left">
+    <div class="hdr-logo">
+      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    </div>
+    <div class="hdr-title">
+      <b>CRECER IFD</b>
+      <small>Gestión de Datos — Sistema SST</small>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="hdr-user">
+      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span id="hdrUser">—</span>
+    </div>
+    <a href="basedatos.html" class="btn-hdr" id="btnBaseDatos" style="display:none;">
+      <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4.03 3-9 3S3 13.66 3 12"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/></svg>
+      Base de Datos
+    </a>
+    <a href="index.html" class="btn-hdr">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Ver Dashboard
+    </a>
+  </div>
+</header>
+
+<!-- ===== SELECTOR DE MODO ===== -->
+<div class="mode-banner">
+  <button class="mode-btn active" id="modeBtn1" onclick="setModo(1)">
+    <div class="mode-num">1</div>
+    <div class="mode-name">Carga Inicial</div>
+    <div class="mode-desc">Importar o restablecer todos los datos del sistema</div>
+  </button>
+  <div class="mode-divider"></div>
+  <button class="mode-btn" id="modeBtn2" onclick="setModo(2)">
+    <div class="mode-num">2</div>
+    <div class="mode-name">Actualización Periódica</div>
+    <div class="mode-desc">Registrar o modificar información nueva en el sistema</div>
+  </button>
+</div>
+
+<div class="wrap">
+  <div id="alertTop"></div>
+
+  <!-- ================================================================
+       PANE 1 — CARGA INICIAL
+  ================================================================ -->
+  <div class="pane active" id="pane1">
+
+    <div class="steps">
+      <div class="step active" id="step1">
+        <div class="step-num">📁</div>
+        <div class="step-label">1. Subir archivos Excel</div>
+        <div class="step-sub">Los mismos .xlsx que usa normalmente</div>
+      </div>
+      <div class="step" id="step2">
+        <div class="step-num">🔍</div>
+        <div class="step-label">2. Verificar datos</div>
+        <div class="step-sub">Revisar lo detectado</div>
+      </div>
+      <div class="step" id="step3">
+        <div class="step-num">✅</div>
+        <div class="step-label">3. Confirmar carga</div>
+        <div class="step-sub">Actualizar el sistema</div>
+      </div>
+    </div>
+
+    <!-- PASO 1 — subir Excel -->
+    <div id="blk-step1">
+      <div class="card">
+        <div class="card-hdr">
+          <div>
+            <h2>
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Cargar archivos Excel (.xlsx)
+            </h2>
+            <p>Arrastre o seleccione los archivos Excel del sistema SST — el sistema detecta cada archivo automáticamente</p>
+          </div>
+        </div>
+        <div class="card-body">
+
+          <!-- Zona de carga múltiple -->
+          <div class="drop-zone" id="dropZone" style="margin-bottom:20px;"
+               onclick="document.getElementById('fileXlsx').click()"
+               ondragover="dzOver(event)" ondragleave="dzLeave()" ondrop="dzDrop(event)">
+            <div class="drop-icon">📊</div>
+            <div class="drop-title">Arrastre aquí uno o más archivos Excel (.xlsx)</div>
+            <div class="drop-sub">Puede cargar todos los archivos a la vez o de uno en uno</div>
+          </div>
+          <input type="file" id="fileXlsx" accept=".xlsx,.xls" multiple style="display:none" onchange="leerExcels(event.target.files)">
+
+          <!-- Tarjetas de estado por archivo -->
+          <div id="fileCards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:20px;"></div>
+
+          <!-- Archivos esperados -->
+          <div style="background:#f8fbff;border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:20px;">
+            <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px;">Archivos del sistema SST</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;">
+              <div class="file-expected" id="exp-suc">
+                <span class="fe-ico">📋</span>
+                <div><b>DIM_SUCURSALES.xlsx</b><div class="fe-sub">Catálogo de sucursales</div></div>
+              </div>
+              <div class="file-expected" id="exp-coord">
+                <span class="fe-ico">🗺️</span>
+                <div><b>COORDENADAS.xlsx</b><div class="fe-sub">Latitud / Longitud</div></div>
+              </div>
+              <div class="file-expected" id="exp-com">
+                <span class="fe-ico">👥</span>
+                <div><b>COMITE_MIXTO.xlsx</b><div class="fe-sub">Comités de seguridad</div></div>
+              </div>
+              <div class="file-expected" id="exp-pg">
+                <span class="fe-ico">📑</span>
+                <div><b>PGSST_GRAL.xlsx</b><div class="fe-sub">Planes de seguridad</div></div>
+              </div>
+              <div class="file-expected" id="exp-acc">
+                <span class="fe-ico">⚠️</span>
+                <div><b>ACCIDENTES_LAB.xlsx</b><div class="fe-sub">Registro de accidentes</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Separador -->
+          <div style="display:flex;align-items:center;gap:12px;margin:16px 0;">
+            <div style="flex:1;height:1px;background:var(--border);"></div>
+            <span style="font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;">También puede usar</span>
+            <div style="flex:1;height:1px;background:var(--border);"></div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+            <button class="btn btn-warning" onclick="cargarDatosBase()">⚡ Datos base del sistema</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('fileJSON2').click()">
+              📄 Importar archivo JSON
+            </button>
+            <input type="file" id="fileJSON2" accept=".json" style="display:none" onchange="readJSON(event)">
+          </div>
+
+          <!-- Botón continuar (aparece al tener al menos 1 archivo) -->
+          <div id="btnContinuar" style="display:none;margin-top:20px;">
+            <div class="btn-row">
+              <button class="btn btn-success btn-lg" onclick="irAVerificacion()">
+                Continuar → Verificar datos cargados
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- PASO 2 — verificación -->
+    <div id="blk-step2" style="display:none;">
+      <div class="card">
+        <div class="card-hdr">
+          <div>
+            <h2>
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              Verificación de datos detectados
+            </h2>
+            <p id="verif-filename">Archivos procesados: —</p>
+          </div>
+          <span id="verif-badge"></span>
+        </div>
+        <div class="card-body">
+          <div class="stats-grid" id="verifStats"></div>
+          <div id="verifAlerts" style="margin-top:14px;"></div>
+          <div id="verifTabla" style="margin-top:16px;"></div>
+          <div class="btn-row" style="margin-top:20px;">
+            <button class="btn btn-secondary" onclick="cancelarCarga()">← Volver</button>
+            <button class="btn btn-success btn-lg" id="btnConfirmar" onclick="confirmarCarga()">
+              ✅ Confirmar y cargar al sistema
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PASO 3 — éxito -->
+    <div id="blk-step3" style="display:none;">
+      <div class="card">
+        <div class="card-body" style="text-align:center;padding:48px 24px;">
+          <div style="font-size:72px;margin-bottom:16px;">✅</div>
+          <h2 style="font-size:22px;color:var(--success);margin-bottom:8px;">¡Sistema actualizado correctamente!</h2>
+          <p style="color:var(--muted);font-size:14px;margin-bottom:24px;" id="exitoMsg">Los datos han sido cargados.</p>
+          <div class="stats-grid" id="exitoStats" style="margin-bottom:28px;"></div>
+          <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+            <button class="btn btn-secondary" onclick="nuevaCarga()">📂 Nueva carga</button>
+            <a href="index.html" class="btn btn-primary btn-lg">📊 Ver Dashboard actualizado →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /pane1 -->
+
+  <!-- ================================================================
+       PANE 2 — ACTUALIZACIÓN PERIÓDICA
+  ================================================================ -->
+  <div class="pane" id="pane2">
+
+    <!-- SUBTABS -->
+    <div class="subtabs">
+      <div class="subtab active" id="st-comite" onclick="setSubtab('comite')">👥 Comité Mixto</div>
+      <div class="subtab" id="st-pgsst"  onclick="setSubtab('pgsst')">📋 Plan GSST</div>
+      <div class="subtab" id="st-acc"    onclick="setSubtab('acc')">⚠️ Accidente</div>
+    </div>
+
+    <!-- ---- COMITÉ MIXTO ---- -->
+    <div class="pane active" id="sub-comite">
+      <div class="card">
+        <div class="card-hdr">
+          <div>
+            <h2>
+              <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              Comité Mixto de Higiene y Seguridad
+            </h2>
+            <p>Seleccione la sucursal — los datos existentes se cargarán automáticamente para edición</p>
+          </div>
+          <span id="modeComite" class="badge badge-info">Nuevo Registro</span>
+        </div>
+        <div class="card-body">
+          <form id="fComite" onsubmit="return guardarComite(event)">
+
+            <div class="section-ttl">📍 Identificación</div>
+            <div class="grid-3">
+              <div class="fg">
+                <label>ID Sucursal <span class="req">*</span></label>
+                <select id="c_id" onchange="fillComite()" required>
+                  <option value="">— Seleccionar —</option>
+                </select>
+              </div>
+              <div class="fg">
+                <label>Regional</label>
+                <input id="c_reg" readonly placeholder="Auto">
+              </div>
+              <div class="fg">
+                <label>Nombre</label>
+                <input id="c_nom" readonly placeholder="Auto">
+              </div>
+              <div class="fg">
+                <label>Tipo Sucursal</label>
+                <input id="c_tipo" readonly placeholder="Auto">
+              </div>
+              <div class="fg">
+                <label>Nro. Funcionarios</label>
+                <input id="c_func" type="number" min="1" placeholder="Ej: 25">
+              </div>
+              <div class="fg">
+                <label>Tipo Comité</label>
+                <select id="c_tipo2">
+                  <option value="">—</option>
+                  <option>Comité Mixto</option>
+                  <option>Coordinador HSOB</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="section-ttl">📅 Posesión y Estado</div>
+            <div class="grid-4">
+              <div class="fg">
+                <label>Fecha de Posesión</label>
+                <input id="c_fpos" type="date">
+              </div>
+              <div class="fg">
+                <label>Fecha Vencimiento</label>
+                <input id="c_fven" type="date">
+              </div>
+              <div class="fg">
+                <label>Estado</label>
+                <select id="c_est">
+                  <option value="">—</option>
+                  <option>Vigente</option>
+                  <option>Vencido</option>
+                  <option>En Proceso</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="section-ttl">📄 Documentación</div>
+            <div class="grid-4">
+              <div class="fg"><label>Memorándum</label>
+                <select id="c_memo"><option value="">—</option><option>SI</option><option>NO</option></select>
+              </div>
+              <div class="fg"><label>Carta Capacitación</label>
+                <select id="c_ccap"><option value="">—</option><option>SI</option><option>NO</option></select>
+              </div>
+              <div class="fg"><label>Carta Posesión</label>
+                <select id="c_cpos"><option value="">—</option><option>SI</option><option>NO</option></select>
+              </div>
+              <div class="fg"><label>Acta de Posesión</label>
+                <select id="c_acta"><option value="">—</option><option>SI</option><option>NO</option></select>
+              </div>
+              <div class="fg"><label>Certificado</label>
+                <select id="c_cert"><option value="">—</option><option>SI</option><option>NO</option></select>
+              </div>
+            </div>
+
+            <div class="section-ttl">📊 Reportes Periódicos</div>
+            <div class="grid-4">
+              <div class="fg"><label>Fecha 1er Reporte</label><input id="c_f1" type="date"></div>
+              <div class="fg"><label>1er Reporte</label>
+                <select id="c_r1"><option value="">—</option><option>Presentado</option><option>Pendiente</option><option>No Corresponde</option></select>
+              </div>
+              <div class="fg"><label>Fecha 2do Reporte</label><input id="c_f2" type="date"></div>
+              <div class="fg"><label>2do Reporte</label>
+                <select id="c_r2"><option value="">—</option><option>Presentado</option><option>Pendiente</option><option>No Corresponde</option></select>
+              </div>
+              <div class="fg"><label>Fecha 3er Reporte</label><input id="c_f3" type="date"></div>
+              <div class="fg"><label>3er Reporte</label>
+                <select id="c_r3"><option value="">—</option><option>Presentado</option><option>Pendiente</option><option>No Corresponde</option></select>
+              </div>
+              <div class="fg"><label>Fecha Reporte Final</label><input id="c_ff" type="date"></div>
+              <div class="fg"><label>Reporte Final</label>
+                <select id="c_rf"><option value="">—</option><option>Presentado</option><option>Pendiente</option><option>No Corresponde</option></select>
+              </div>
+            </div>
+
+            <div class="section-ttl">📝 Observaciones</div>
+            <div class="fg"><textarea id="c_obs" placeholder="Observaciones..."></textarea></div>
+
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary" onclick="limpiarComite()">Limpiar</button>
+              <button type="submit" class="btn btn-primary">💾 Guardar y sincronizar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><h2>📋 Registros de Comité Mixto</h2>
+          <span id="cntComite" class="badge badge-info">0 registros</span>
+        </div>
+        <div class="card-body" style="padding:0;">
+          <div class="rec-list" id="lstComite"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---- PGSST ---- -->
+    <div class="pane" id="sub-pgsst">
+      <div class="card">
+        <div class="card-hdr">
+          <div>
+            <h2>
+              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              Plan General de Salud y Seguridad en el Trabajo
+            </h2>
+            <p>Seleccione la sucursal — los datos existentes se cargarán automáticamente</p>
+          </div>
+          <span id="modePgsst" class="badge badge-info">Nuevo Registro</span>
+        </div>
+        <div class="card-body">
+          <form id="fPgsst" onsubmit="return guardarPgsst(event)">
+
+            <div class="section-ttl">📍 Identificación</div>
+            <div class="grid-3">
+              <div class="fg">
+                <label>ID Sucursal <span class="req">*</span></label>
+                <select id="p_id" onchange="fillPgsst()" required>
+                  <option value="">— Seleccionar —</option>
+                </select>
+              </div>
+              <div class="fg"><label>Regional</label><input id="p_reg" readonly placeholder="Auto"></div>
+              <div class="fg"><label>Nombre</label><input id="p_nom" readonly placeholder="Auto"></div>
+              <div class="fg"><label>Responsable</label><input id="p_resp" placeholder="Nombre del responsable"></div>
+              <div class="fg"><label>Profesional SST</label><input id="p_prof" placeholder="Nombre del profesional"></div>
+            </div>
+
+            <div class="section-ttl">📊 Estado del Plan</div>
+            <div class="grid-3">
+              <div class="fg">
+                <label>Estado PGSST <span class="req">*</span></label>
+                <select id="p_est" required>
+                  <option value="">— Seleccionar —</option>
+                  <option>APROBADO - VIGENTE</option>
+                  <option>NECESITA ACTUALIZARSE</option>
+                  <option>EN PROCESO</option>
+                  <option>NO PRESENTADO</option>
+                </select>
+              </div>
+              <div class="fg"><label>Detalle</label><input id="p_det" placeholder="Ej: Aprobado, Cambio de Lugar"></div>
+              <div class="fg"><label>Código de Aprobación</label><input id="p_cod" placeholder="MIN-CPSST-..."></div>
+            </div>
+
+            <div class="section-ttl">📅 Fechas</div>
+            <div class="grid-3">
+              <div class="fg"><label>Fecha de Envío</label><input id="p_fenv" type="date"></div>
+              <div class="fg"><label>Fecha de Aprobación</label><input id="p_fapro" type="date"></div>
+              <div class="fg"><label>Fecha de Vencimiento</label><input id="p_fven" type="date"></div>
+            </div>
+
+            <div class="section-ttl">📄 Documentación y Reportes</div>
+            <div class="grid-4">
+              <div class="fg"><label>Certificado PGSST</label>
+                <select id="p_cert"><option value="">—</option><option>EN ARCHIVO</option><option>PENDIENTE</option><option>NO APLICA</option></select>
+              </div>
+              <div class="fg"><label>Fecha 1er Reporte</label><input id="p_fr1" type="date"></div>
+              <div class="fg"><label>1er Reporte</label>
+                <select id="p_r1"><option value="">—</option><option>PRESENTADO</option><option>PENDIENTE</option>
+                  <option>VENCE PRIMER TRIMESTRE</option><option>VENCE SEGUNDO TRIMESTRE</option>
+                  <option>VENCE TERCER TRIMESTRE</option><option>VENCE CUARTO TRIMESTRE</option></select>
+              </div>
+              <div class="fg"><label>Fecha 2do Reporte</label><input id="p_fr2" type="date"></div>
+              <div class="fg"><label>2do Reporte</label>
+                <select id="p_r2"><option value="">—</option><option>PRESENTADO</option><option>PENDIENTE</option>
+                  <option>VENCE PRIMER TRIMESTRE</option><option>VENCE SEGUNDO TRIMESTRE</option>
+                  <option>VENCE TERCER TRIMESTRE</option><option>VENCE CUARTO TRIMESTRE</option></select>
+              </div>
+            </div>
+
+            <div class="section-ttl">📝 Observaciones</div>
+            <div class="fg"><textarea id="p_obs" placeholder="Observaciones..."></textarea></div>
+
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary" onclick="limpiarPgsst()">Limpiar</button>
+              <button type="submit" class="btn btn-primary">💾 Guardar y sincronizar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><h2>📋 Registros PGSST</h2>
+          <span id="cntPgsst" class="badge badge-info">0 registros</span>
+        </div>
+        <div class="card-body" style="padding:0;">
+          <div class="rec-list" id="lstPgsst"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---- ACCIDENTE ---- -->
+    <div class="pane" id="sub-acc">
+      <div class="card" style="border-top:4px solid var(--danger);">
+        <div class="card-hdr">
+          <div>
+            <h2 style="color:var(--danger);">
+              <svg viewBox="0 0 24 24" style="stroke:var(--danger)"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              Registro de Accidente Laboral
+            </h2>
+            <p>Complete todos los campos del accidente ocurrido</p>
+          </div>
+          <span id="modeAcc" class="badge badge-err">Nuevo Accidente</span>
+        </div>
+        <div class="card-body">
+          <form id="fAcc" onsubmit="return guardarAcc(event)">
+
+            <div class="section-ttl">📍 Ubicación</div>
+            <div class="grid-3">
+              <div class="fg">
+                <label>ID Sucursal <span class="req">*</span></label>
+                <select id="a_id" onchange="fillAcc()" required>
+                  <option value="">— Seleccionar —</option>
+                </select>
+              </div>
+              <div class="fg"><label>Regional / Ubicación</label><input id="a_ubic" readonly placeholder="Auto"></div>
+              <div class="fg"><label>Sucursal</label><input id="a_suc" readonly placeholder="Auto"></div>
+              <div class="fg"><label>Oficina / Agencia</label><input id="a_ofic" placeholder="Nombre de la oficina"></div>
+            </div>
+
+            <div class="section-ttl">📋 Datos del Accidente</div>
+            <div class="grid-4">
+              <div class="fg">
+                <label>Tipo <span class="req">*</span></label>
+                <select id="a_tipo" required>
+                  <option value="">—</option>
+                  <option>Accidente de Trabajo</option>
+                  <option>Accidente In Itinere</option>
+                  <option>Enfermedad Profesional</option>
+                  <option>Incidente</option>
+                </select>
+              </div>
+              <div class="fg">
+                <label>Mes <span class="req">*</span></label>
+                <select id="a_mes" required>
+                  <option value="">—</option>
+                  <option>Enero</option><option>Febrero</option><option>Marzo</option>
+                  <option>Abril</option><option>Mayo</option><option>Junio</option>
+                  <option>Julio</option><option>Agosto</option><option>Septiembre</option>
+                  <option>Octubre</option><option>Noviembre</option><option>Diciembre</option>
+                </select>
+              </div>
+              <div class="fg">
+                <label>Fecha Inicio Baja <span class="req">*</span></label>
+                <input id="a_desde" type="date" onchange="calcDias()" required>
+              </div>
+              <div class="fg">
+                <label>Fecha Fin Baja</label>
+                <input id="a_hasta" type="date" onchange="calcDias()">
+              </div>
+              <div class="fg">
+                <label>Días de Baja</label>
+                <input id="a_dias" type="number" min="0" placeholder="Calculado automático" style="background:#f8fbff;">
+              </div>
+            </div>
+
+            <div class="section-ttl">📄 Documentación</div>
+            <div class="grid-3">
+              <div class="fg"><label>DAT (Decl. Acc. Trabajo)</label>
+                <select id="a_dat"><option value="">—</option><option>SI</option><option>NO</option></select>
+              </div>
+              <div class="fg"><label>INV.ACC. (Investigación)</label>
+                <select id="a_inv"><option value="">—</option><option>SI</option><option>NO</option></select>
+              </div>
+              <div class="fg"><label>LIB.ACC. (Libro Accidentes)</label>
+                <select id="a_lib"><option value="">—</option><option>SI</option><option>NO</option></select>
+              </div>
+            </div>
+
+            <div class="section-ttl">📝 Observaciones</div>
+            <div class="fg"><textarea id="a_obs" placeholder="Descripción del accidente, circunstancias..."></textarea></div>
+
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary" onclick="limpiarAcc()">Limpiar</button>
+              <button type="submit" class="btn btn-danger">⚠️ Registrar accidente y sincronizar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <h2 style="color:var(--danger);">⚠️ Accidentes Registrados</h2>
+          <span id="cntAcc" class="badge badge-err">0 registros</span>
+        </div>
+        <div class="card-body" style="padding:0;">
+          <div class="rec-list" id="lstAcc"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /pane2 -->
+
+</div><!-- /wrap -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ============================================================
+//  AUTENTICACIÓN (localStorage — funciona entre pestañas)
+// ============================================================
+(function() {
+  const s = localStorage.getItem('sst_auth');
+  if (!s) { window.location.href = 'login.html'; return; }
+  try {
+    const auth = JSON.parse(s);
+    const EXPIRY = 8 * 60 * 60 * 1000;
+    if (Date.now() - auth.time > EXPIRY) {
+      localStorage.removeItem('sst_auth');
+      window.location.href = 'login.html'; return;
+    }
+    document.getElementById('hdrUser').textContent = auth.name || auth.user;
+    if (auth.role === 'admin' || auth.role === 'editor') {
+      const btn = document.getElementById('btnBaseDatos');
+      if (btn) btn.style.display = 'flex';
+    }
+  } catch(e) { window.location.href = 'login.html'; }
+})();
+
+// ============================================================
+//  BROADCAST CHANNEL — notifica al dashboard
+// ============================================================
+let bc = null;
+try { bc = new BroadcastChannel('sst_canal'); } catch(e) {}
+
+function notificarDashboard() {
+  if (bc) bc.postMessage({ tipo: 'datos_actualizados', ts: Date.now() });
+}
+
+// ============================================================
+//  DATOS
+// ============================================================
+let DB = { sucursales:[], coordenadas:{}, comite_mixto:[], pgsst:[], accidentes:[] };
+let pendingData = null;   // datos del archivo a confirmar
+let editIdxAcc = null;
+
+function initDB() {
+  // 1. localStorage
+  const s = localStorage.getItem('sst_data');
+  if (s) {
+    try {
+      const p = JSON.parse(s);
+      if (p && p.sucursales && p.sucursales.length > 0) { DB = p; return; }
+    } catch(e) { localStorage.removeItem('sst_data'); }
+  }
+  // 2. datos embebidos
+  if (typeof DATOS_INICIALES !== 'undefined') {
+    DB = JSON.parse(JSON.stringify(DATOS_INICIALES));
+    localStorage.setItem('sst_data', JSON.stringify(DB));
+  }
+}
+
+function saveDB() {
+  localStorage.setItem('sst_data', JSON.stringify(DB));
+  notificarDashboard();
+  renderListas();
+}
+
+// ============================================================
+//  MODO / NAVEGACIÓN
+// ============================================================
+function setModo(n) {
+  [1,2].forEach(i => {
+    document.getElementById('modeBtn'+i).classList.toggle('active', i===n);
+    document.getElementById('pane'+i).classList.toggle('active', i===n);
+  });
+  document.getElementById('alertTop').innerHTML = '';
+}
+
+function setSubtab(t) {
+  ['comite','pgsst','acc'].forEach(x => {
+    document.getElementById('st-'+x).classList.toggle('active', x === t);
+    document.getElementById('sub-'+x).classList.toggle('active', x === t);
+  });
+}
+
+// ============================================================
+//  MOMENTO 1 — CARGA INICIAL (Excel + JSON)
+// ============================================================
+
+// Estado de archivos cargados
+const archivosXlsx = {}; // { tipo: { rows, name } }
+// tipos: 'sucursales','coordenadas','comite_mixto','pgsst','accidentes'
+
+function dzOver(e) { e.preventDefault(); document.getElementById('dropZone').classList.add('over'); }
+function dzLeave() { document.getElementById('dropZone').classList.remove('over'); }
+function dzDrop(e) {
+  e.preventDefault(); dzLeave();
+  leerExcels(e.dataTransfer.files);
+}
+
+// ── Leer archivos Excel con SheetJS ──
+function leerExcels(files) {
+  [...files].forEach(f => {
+    const ext = f.name.split('.').pop().toLowerCase();
+    if (ext === 'json') { leerArchivoJSON(f); return; }
+    if (!['xlsx','xls'].includes(ext)) {
+      toast(`❌ "${f.name}" no es un archivo Excel (.xlsx)`, 'error'); return;
+    }
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const wb = XLSX.read(e.target.result, { type:'array', cellDates:false });
+        const tipo = detectarTipo(wb, f.name);
+        if (!tipo) {
+          toast(`⚠️ No se reconoció "${f.name}" — verifique que sea uno de los 5 archivos del sistema`, 'warn');
+          return;
+        }
+        const rows = xlsxToRows(wb, tipo);
+        archivosXlsx[tipo] = { rows, name: f.name };
+        actualizarFileCards();
+        toast(`✅ "${f.name}" cargado — ${rows.length} registros`, 'success');
+      } catch(err) {
+        toast(`❌ Error al leer "${f.name}": ${err.message}`, 'error');
+      }
+    };
+    reader.readAsArrayBuffer(f);
+  });
+}
+
+// ── Detectar qué archivo es según columnas / nombre ──
+function detectarTipo(wb, fname) {
+  const fn = fname.toUpperCase();
+  if (fn.includes('DIM_SUC') || fn.includes('SUCURSAL')) {
+    const cols = getSheetCols(wb);
+    if (cols.includes('TIPO') && !cols.includes('LATITUD')) return 'sucursales';
+  }
+  if (fn.includes('COORD')) return 'coordenadas';
+  if (fn.includes('COMITE') || fn.includes('COM_MIX')) return 'comite_mixto';
+  if (fn.includes('PGSST') || fn.includes('PGSST_GRAL')) return 'pgsst';
+  if (fn.includes('ACCIDENTE') || fn.includes('ACC_LAB')) return 'accidentes';
+
+  // Detección por columnas si el nombre no coincide
+  const cols = getSheetCols(wb);
+  if (cols.includes('LATITUD') && cols.includes('LONGITUD')) return 'coordenadas';
+  if (cols.includes('DIAS DE BAJA') || cols.includes('Dias de Baja') || cols.includes('INV.ACC.')) return 'accidentes';
+  if (cols.some(c => String(c).toUpperCase().includes('PGSST'))) return 'pgsst';
+  if (cols.some(c => String(c).toUpperCase().includes('POSESI'))) return 'comite_mixto';
+  if (cols.includes('TIPO') && cols.includes('REGIONAL') && cols.length <= 5) return 'sucursales';
+  return null;
+}
+
+function getSheetCols(wb) {
+  const sheet = wb.Sheets[wb.SheetNames[0]];
+  const json = XLSX.utils.sheet_to_json(sheet, { header:1, defval:'' });
+  return json[0] ? json[0].map(c => String(c||'')) : [];
+}
+
+// ── Convertir hoja a array de objetos, convirtiendo fechas ──
+function xlsxToRows(wb, tipo) {
+  const sheet = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(sheet, { defval: null, raw: true });
+
+  // Columnas de fecha por tipo
+  const fechaCols = {
+    comite_mixto: ['Fecha de Posesión','Columna1','Fecha de Vencimiento',
+      'Fecha de Presentación\n1er Reporte','Fecha de Presentación 1er Reporte',
+      'Fecha de Presentación\n2do Reporte','Fecha de Presentación 2do Reporte',
+      'Fecha de Presentación\n3er Reporte','Fecha de Presentación 3er Reporte',
+      'Fecha de Presentación\nReporte Final','Fecha de Presentación Reporte Final'],
+    pgsst: ['FECHA DE ENVÍO','FECHA DE ENV\u00cdO','FECHA DE APROBACIÓN',
+      'FECHA DE APROBACI\u00d3N','FECHA DE VENCIMIENTO',
+      'FECHA PRIMER REPORTE','FECHA SEGUNDO REPORTE'],
+    accidentes: ['Desde','Hasta'],
+  };
+
+  const cols = fechaCols[tipo] || [];
+
+  return rows.map(row => {
+    const clean = {};
+    for (const [k, v] of Object.entries(row)) {
+      const key = String(k).replace('\n',' ').trim();
+      let val = v;
+      // Convertir serial de fecha Excel a DD/MM/YYYY
+      if (cols.some(fc => fc.replace('\n',' ').trim() === key) && typeof val === 'number' && val > 1000) {
+        val = excelSerialToDate(val);
+      } else if (val === null || val === undefined || val === '') {
+        val = null;
+      } else {
+        val = String(val).trim() === '' ? null : String(val).trim();
+      }
+      clean[key] = val;
+    }
+    return clean;
+  }).filter(r => Object.values(r).some(v => v !== null));
+}
+
+function excelSerialToDate(serial) {
+  // Excel serial → fecha DD/MM/YYYY
+  const date = new Date(Math.round((serial - 25569) * 86400 * 1000));
+  const d = String(date.getUTCDate()).padStart(2,'0');
+  const m = String(date.getUTCMonth()+1).padStart(2,'0');
+  const y = date.getUTCFullYear();
+  return `${d}/${m}/${y}`;
+}
+
+// ── Actualizar tarjetas visuales de archivos ──
+const TIPOS_LABELS = {
+  sucursales:   { ico:'📋', label:'DIM_SUCURSALES' },
+  coordenadas:  { ico:'🗺️', label:'COORDENADAS' },
+  comite_mixto: { ico:'👥', label:'COMITE_MIXTO' },
+  pgsst:        { ico:'📑', label:'PGSST_GRAL' },
+  accidentes:   { ico:'⚠️', label:'ACCIDENTES_LAB' },
+};
+const EXP_IDS = { sucursales:'exp-suc', coordenadas:'exp-coord', comite_mixto:'exp-com', pgsst:'exp-pg', accidentes:'exp-acc' };
+
+function actualizarFileCards() {
+  const container = document.getElementById('fileCards');
+  container.innerHTML = '';
+
+  for (const [tipo, info] of Object.entries(archivosXlsx)) {
+    const meta = TIPOS_LABELS[tipo] || { ico:'📄', label: tipo };
+    const div = document.createElement('div');
+    div.className = 'file-card ok';
+    div.innerHTML = `
+      <button class="file-card-remove" onclick="quitarArchivo('${tipo}')" title="Quitar">✕</button>
+      <div class="file-card-ico">${meta.ico}</div>
+      <div class="file-card-name">${info.name}</div>
+      <div class="file-card-status" style="color:var(--success);font-weight:600;">${meta.label}</div>
+      <div class="file-card-status">${info.rows.length} registros</div>`;
+    container.appendChild(div);
+    // Marcar archivo esperado como cargado
+    const expEl = document.getElementById(EXP_IDS[tipo]);
+    if (expEl) expEl.classList.add('loaded');
+  }
+
+  const hayArchivos = Object.keys(archivosXlsx).length > 0;
+  document.getElementById('btnContinuar').style.display = hayArchivos ? 'block' : 'none';
+}
+
+function quitarArchivo(tipo) {
+  delete archivosXlsx[tipo];
+  const expEl = document.getElementById(EXP_IDS[tipo]);
+  if (expEl) expEl.classList.remove('loaded');
+  actualizarFileCards();
+}
+
+// ── Ir a verificación ──
+function irAVerificacion() {
+  if (Object.keys(archivosXlsx).length === 0) return;
+
+  // Construir pendingData desde los archivos cargados
+  const data = { sucursales:[], coordenadas:{}, comite_mixto:[], pgsst:[], accidentes:[] };
+
+  if (archivosXlsx.sucursales)   data.sucursales   = archivosXlsx.sucursales.rows;
+  if (archivosXlsx.comite_mixto) data.comite_mixto  = archivosXlsx.comite_mixto.rows;
+  if (archivosXlsx.pgsst)        data.pgsst         = archivosXlsx.pgsst.rows;
+  if (archivosXlsx.accidentes)   data.accidentes    = archivosXlsx.accidentes.rows;
+
+  // Coordenadas → objeto indexado por ID_SUCURSAL
+  if (archivosXlsx.coordenadas) {
+    archivosXlsx.coordenadas.rows.forEach(r => {
+      const id = r['ID_SUCURSAL'] || r['id_sucursal'];
+      if (id && r['LATITUD'] && r['LONGITUD']) {
+        data.coordenadas[String(id).trim()] = {
+          lat: parseFloat(r['LATITUD']),
+          lng: parseFloat(r['LONGITUD']),
+          nombre: r['NOMBRE'] || r['nombre'] || id
+        };
+      }
+    });
+  }
+
+  // Si no se subió algún archivo, conservar los datos actuales del sistema
+  if (!archivosXlsx.sucursales   && DB.sucursales)   data.sucursales   = DB.sucursales;
+  if (!archivosXlsx.coordenadas  && DB.coordenadas)  data.coordenadas  = DB.coordenadas;
+  if (!archivosXlsx.comite_mixto && DB.comite_mixto) data.comite_mixto = DB.comite_mixto;
+  if (!archivosXlsx.pgsst        && DB.pgsst)        data.pgsst        = DB.pgsst;
+  if (!archivosXlsx.accidentes   && DB.accidentes)   data.accidentes   = DB.accidentes;
+
+  const archivosNombres = Object.values(archivosXlsx).map(a=>a.name).join(', ');
+  mostrarVerificacion(data, archivosNombres);
+}
+
+// ── Importar JSON (opción alternativa) ──
+function leerArchivoJSON(file) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.sucursales) throw new Error('No contiene datos de sucursales');
+      mostrarVerificacion(data, file.name);
+    } catch(err) {
+      toast('❌ Error al leer JSON: ' + err.message, 'error');
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+function readJSON(e) {
+  const f = e.target.files[0];
+  if (f) leerArchivoJSON(f);
+  e.target.value = '';
+}
+
+function cargarDatosBase() {
+  if (typeof DATOS_INICIALES !== 'undefined') {
+    mostrarVerificacion(JSON.parse(JSON.stringify(DATOS_INICIALES)), 'datos base del sistema (datos.js)');
+  } else {
+    toast('❌ No se encontraron datos base.', 'error');
+  }
+}
+
+// ── Mostrar pantalla de verificación ──
+function mostrarVerificacion(data, fname) {
+  pendingData = data;
+  document.getElementById('step1').className = 'step done';
+  document.getElementById('step2').className = 'step active';
+  document.getElementById('blk-step1').style.display = 'none';
+  document.getElementById('blk-step2').style.display = 'block';
+  document.getElementById('blk-step3').style.display = 'none';
+
+  const filesCount = Object.keys(archivosXlsx).length;
+  document.getElementById('verif-filename').textContent =
+    filesCount > 0 ? `${filesCount} archivo(s) Excel procesados: ${fname}` : `Origen: ${fname}`;
+
+  const suc  = (data.sucursales  || []).length;
+  const coor = Object.keys(data.coordenadas || {}).length;
+  const com  = (data.comite_mixto|| []).length;
+  const pg   = (data.pgsst       || []).length;
+  const acc  = (data.accidentes  || []).length;
+
+  document.getElementById('verifStats').innerHTML = `
+    <div class="stat-box"><div class="stat-num" style="color:var(--info)">${suc}</div><div class="stat-label">Sucursales</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:var(--accent)">${coor}</div><div class="stat-label">Con coordenadas</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:var(--success)">${com}</div><div class="stat-label">Comités</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:var(--warning)">${pg}</div><div class="stat-label">PGSST</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:var(--danger)">${acc}</div><div class="stat-label">Accidentes</div></div>`;
+
+  const alerts = [];
+  if (suc === 0) alerts.push({t:'err', m:'❌ No se encontraron sucursales. Verifique que subió DIM_SUCURSALES.xlsx.'});
+  if (coor === 0) alerts.push({t:'warn', m:'⚠️ Sin coordenadas — el mapa no mostrará marcadores. Suba COORDENADAS.xlsx.'});
+  if (suc > 0 && suc < 50) alerts.push({t:'warn', m:`ℹ️ Solo ${suc} sucursales encontradas. Verifique el archivo.`});
+  if (suc >= 50) alerts.push({t:'ok', m:`✅ ${suc} sucursales detectadas correctamente.`});
+  if (coor > 0)  alerts.push({t:'ok', m:`✅ ${coor} ubicaciones geográficas listas para el mapa.`});
+
+  document.getElementById('verifAlerts').innerHTML = alerts.map(a =>
+    `<div class="alert alert-${a.t==='err'?'err':a.t==='warn'?'warn':'ok'}">${a.m}</div>`).join('');
+
+  // Vista previa de registros por tipo
+  const previews = [];
+  if (suc > 0)  previews.push({ label:'Sucursales', rows: (data.sucursales||[]).slice(0,3), cols:['ID_SUCURSAL','REGIONAL','NOMBRE ESTANDARIZADO','TIPO'] });
+  if (com > 0)  previews.push({ label:'Comité Mixto', rows: (data.comite_mixto||[]).slice(0,3), cols:['ID_SUCURSAL','REGIONAL','NOMBRE ESTANDARIZADO','Estado'] });
+  if (pg > 0)   previews.push({ label:'PGSST', rows: (data.pgsst||[]).slice(0,3), cols:['ID_SUCURSAL','REGIONAL','PGSST','FECHA DE APROBACIÓN'] });
+  if (acc > 0)  previews.push({ label:'Accidentes', rows: (data.accidentes||[]).slice(0,3), cols:['ID_SUCURSAL','Tipo','Mes','Desde','Hasta','Dias de Baja'] });
+
+  document.getElementById('verifTabla').innerHTML = previews.map(p => `
+    <div style="margin-bottom:16px;">
+      <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">${p.label} — primeros 3 registros</div>
+      <div style="overflow-x:auto;border-radius:8px;border:1px solid var(--border);">
+        <table class="verif-table">
+          <thead><tr>${p.cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
+          <tbody>${p.rows.map(r=>`<tr>${p.cols.map(c=>`<td>${r[c]??''}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table>
+      </div>
+    </div>`).join('');
+
+  const tieneErr = alerts.some(a => a.t === 'err');
+  document.getElementById('btnConfirmar').disabled = tieneErr;
+  document.getElementById('verif-badge').innerHTML = tieneErr
+    ? '<span class="badge badge-err">Revisar errores</span>'
+    : '<span class="badge badge-ok">Datos listos</span>';
+}
+
+function confirmarCarga() {
+  if (!pendingData) return;
+  DB = pendingData;
+  localStorage.setItem('sst_data', JSON.stringify(DB));
+  notificarDashboard();
+  renderListas();
+  populateSelects();
+
+  document.getElementById('step2').className = 'step done';
+  document.getElementById('step3').className = 'step active';
+  document.getElementById('blk-step2').style.display = 'none';
+  document.getElementById('blk-step3').style.display = 'block';
+
+  const suc = (DB.sucursales||[]).length;
+  document.getElementById('exitoMsg').textContent =
+    `${suc} sucursales, ${(DB.comite_mixto||[]).length} comités, ` +
+    `${(DB.pgsst||[]).length} planes GSST y ${(DB.accidentes||[]).length} accidentes ` +
+    `han sido cargados. El dashboard se actualizó automáticamente.`;
+
+  document.getElementById('exitoStats').innerHTML = `
+    <div class="stat-box"><div class="stat-num" style="color:var(--info)">${suc}</div><div class="stat-label">Sucursales</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:var(--accent)">${Object.keys(DB.coordenadas||{}).length}</div><div class="stat-label">Coordenadas</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:var(--success)">${(DB.comite_mixto||[]).length}</div><div class="stat-label">Comités</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:var(--warning)">${(DB.pgsst||[]).length}</div><div class="stat-label">PGSST</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:var(--danger)">${(DB.accidentes||[]).length}</div><div class="stat-label">Accidentes</div></div>`;
+
+  toast('✅ Sistema actualizado — el dashboard se refrescó automáticamente', 'success');
+  pendingData = null;
+  // Limpiar archivos cargados
+  for (const k in archivosXlsx) delete archivosXlsx[k];
+}
+
+function cancelarCarga() {
+  pendingData = null;
+  document.getElementById('step1').className = 'step active';
+  document.getElementById('step2').className = 'step';
+  document.getElementById('blk-step1').style.display = 'block';
+  document.getElementById('blk-step2').style.display = 'none';
+}
+
+function nuevaCarga() {
+  ['step1','step2','step3'].forEach((s,i) => {
+    document.getElementById(s).className = i===0 ? 'step active' : 'step';
+  });
+  document.getElementById('blk-step1').style.display = 'block';
+  document.getElementById('blk-step2').style.display = 'none';
+  document.getElementById('blk-step3').style.display = 'none';
+  document.getElementById('fileCards').innerHTML = '';
+  document.getElementById('btnContinuar').style.display = 'none';
+  Object.keys(EXP_IDS).forEach(t => {
+    const el = document.getElementById(EXP_IDS[t]);
+    if (el) el.classList.remove('loaded');
+  });
+}
+
+// ============================================================
+//  SELECTS DINÁMICOS
+// ============================================================
+function populateSelects() {
+  const suc = DB.sucursales || [];
+  ['c_id','p_id','a_id'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const prev = el.value;
+    el.innerHTML = '<option value="">— Seleccionar —</option>';
+    suc.forEach(s => {
+      const o = document.createElement('option');
+      o.value = s.ID_SUCURSAL;
+      o.textContent = s.ID_SUCURSAL + ' — ' + (s['NOMBRE ESTANDARIZADO'] || '');
+      el.appendChild(o);
+    });
+    if (prev) el.value = prev;
+  });
+}
+
+function getSuc(id) { return (DB.sucursales||[]).find(s=>s.ID_SUCURSAL===id)||{}; }
+
+// ============================================================
+//  HELPERS FECHA
+// ============================================================
+function toISO(str) {
+  if (!str) return '';
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(str)) {
+    const [d,m,y] = str.split('/'); return `${y}-${m}-${d}`;
+  }
+  return str;
+}
+function toDMY(fieldId) {
+  const v = document.getElementById(fieldId).value;
+  if (!v) return '';
+  const [y,m,d] = v.split('-'); return `${d}/${m}/${y}`;
+}
+function setDate(fieldId, str) {
+  if (!str || str==='null') return;
+  document.getElementById(fieldId).value = toISO(str);
+}
+
+// ============================================================
+//  MOMENTO 2 — COMITÉ MIXTO
+// ============================================================
+function fillComite() {
+  const id = document.getElementById('c_id').value;
+  if (!id) return;
+  const s = getSuc(id);
+  document.getElementById('c_reg').value  = s.REGIONAL || '';
+  document.getElementById('c_nom').value  = s['NOMBRE ESTANDARIZADO'] || '';
+  document.getElementById('c_tipo').value = s.TIPO || '';
+
+  const ex = (DB.comite_mixto||[]).find(c=>c.ID_SUCURSAL===id);
+  if (ex) {
+    document.getElementById('modeComite').textContent = 'Editando registro';
+    document.getElementById('modeComite').className = 'badge badge-warn';
+    document.getElementById('c_func').value  = ex['Nro. Funcionarios']||'';
+    document.getElementById('c_tipo2').value = ex['Tipo2']||'';
+    setDate('c_fpos', ex['Fecha de Posesión']); setDate('c_fven', ex['Fecha de Vencimiento']);
+    document.getElementById('c_est').value  = ex['Estado']||'';
+    document.getElementById('c_memo').value = ex['Memorándum']||'';
+    document.getElementById('c_ccap').value = ex['Carta de Solicitud Capacitación']||'';
+    document.getElementById('c_cpos').value = ex['Carta de solicitud de Posesión']||'';
+    document.getElementById('c_acta').value = ex['Acta de Posesión']||'';
+    document.getElementById('c_cert').value = ex['Certificado']||'';
+    setDate('c_f1', ex['Fecha de Presentación 1er Reporte']);
+    document.getElementById('c_r1').value = ex['1er REPORTE']||'';
+    setDate('c_f2', ex['Fecha de Presentación 2do Reporte']);
+    document.getElementById('c_r2').value = ex['2do REPORTE']||'';
+    setDate('c_f3', ex['Fecha de Presentación 3er Reporte']);
+    document.getElementById('c_r3').value = ex['3er REPORTE']||'';
+    setDate('c_ff', ex['Fecha de Presentación Reporte Final']);
+    document.getElementById('c_rf').value  = ex['REPORTE FINAL']||'';
+    document.getElementById('c_obs').value = ex['OBS']||'';
+  } else {
+    document.getElementById('modeComite').textContent = 'Nuevo Registro';
+    document.getElementById('modeComite').className = 'badge badge-info';
+  }
+}
+
+function guardarComite(e) {
+  e.preventDefault();
+  const id = document.getElementById('c_id').value;
+  const rec = {
+    'ID_SUCURSAL': id,
+    'REGIONAL': document.getElementById('c_reg').value,
+    'NOMBRE ESTANDARIZADO': document.getElementById('c_nom').value,
+    'TIPO': document.getElementById('c_tipo').value,
+    'Nro. Funcionarios': document.getElementById('c_func').value,
+    'Tipo2': document.getElementById('c_tipo2').value,
+    'Fecha de Posesión': toDMY('c_fpos'),
+    'Fecha de Vencimiento': toDMY('c_fven'),
+    'Estado': document.getElementById('c_est').value,
+    'Memorándum': document.getElementById('c_memo').value,
+    'Carta de Solicitud Capacitación': document.getElementById('c_ccap').value,
+    'Carta de solicitud de Posesión': document.getElementById('c_cpos').value,
+    'Acta de Posesión': document.getElementById('c_acta').value,
+    'Certificado': document.getElementById('c_cert').value,
+    'Fecha de Presentación 1er Reporte': toDMY('c_f1'),
+    '1er REPORTE': document.getElementById('c_r1').value,
+    'Fecha de Presentación 2do Reporte': toDMY('c_f2'),
+    '2do REPORTE': document.getElementById('c_r2').value,
+    'Fecha de Presentación 3er Reporte': toDMY('c_f3'),
+    '3er REPORTE': document.getElementById('c_r3').value,
+    'Fecha de Presentación Reporte Final': toDMY('c_ff'),
+    'REPORTE FINAL': document.getElementById('c_rf').value,
+    'OBS': document.getElementById('c_obs').value,
+  };
+  if (!DB.comite_mixto) DB.comite_mixto = [];
+  const idx = DB.comite_mixto.findIndex(c=>c.ID_SUCURSAL===id);
+  if (idx >= 0) DB.comite_mixto[idx] = rec; else DB.comite_mixto.push(rec);
+  saveDB();
+  toast('✅ Comité Mixto guardado — dashboard actualizado', 'success');
+  limpiarComite();
+  return false;
+}
+
+function limpiarComite() {
+  document.getElementById('fComite').reset();
+  document.getElementById('modeComite').textContent = 'Nuevo Registro';
+  document.getElementById('modeComite').className = 'badge badge-info';
+}
+
+// ============================================================
+//  MOMENTO 2 — PGSST
+// ============================================================
+function fillPgsst() {
+  const id = document.getElementById('p_id').value;
+  if (!id) return;
+  const s = getSuc(id);
+  document.getElementById('p_reg').value = s.REGIONAL||'';
+  document.getElementById('p_nom').value = s['NOMBRE ESTANDARIZADO']||'';
+  const ex = (DB.pgsst||[]).find(p=>p.ID_SUCURSAL===id);
+  if (ex) {
+    document.getElementById('modePgsst').textContent = 'Editando registro';
+    document.getElementById('modePgsst').className = 'badge badge-warn';
+    document.getElementById('p_resp').value = ex['RESPONSABLE']||'';
+    document.getElementById('p_prof').value = ex['PROFESIONAL SST']||'';
+    document.getElementById('p_est').value  = ex['PGSST']||'';
+    document.getElementById('p_det').value  = ex['DETALLE']||'';
+    document.getElementById('p_cod').value  = ex['CODIGO DE APROBACIÓN']||'';
+    setDate('p_fenv',  ex['FECHA DE ENVÍO']);
+    setDate('p_fapro', ex['FECHA DE APROBACIÓN']);
+    setDate('p_fven',  ex['FECHA DE VENCIMIENTO']);
+    document.getElementById('p_cert').value = ex['CERTIFICADO PGSST']||'';
+    setDate('p_fr1', ex['FECHA PRIMER REPORTE']);
+    document.getElementById('p_r1').value = ex['PRIMER REPORTE']||'';
+    setDate('p_fr2', ex['FECHA SEGUNDO REPORTE']);
+    document.getElementById('p_r2').value = ex['SEGUNDO REPORTE']||'';
+    document.getElementById('p_obs').value = ex['OBS']||'';
+  } else {
+    document.getElementById('modePgsst').textContent = 'Nuevo Registro';
+    document.getElementById('modePgsst').className = 'badge badge-info';
+  }
+}
+
+function guardarPgsst(e) {
+  e.preventDefault();
+  const id = document.getElementById('p_id').value;
+  const rec = {
+    'ID_SUCURSAL': id,
+    'REGIONAL': document.getElementById('p_reg').value,
+    'NOMBRE ESTANDARIZADO': document.getElementById('p_nom').value,
+    'RESPONSABLE': document.getElementById('p_resp').value,
+    'PROFESIONAL SST': document.getElementById('p_prof').value,
+    'PGSST': document.getElementById('p_est').value,
+    'DETALLE': document.getElementById('p_det').value,
+    'FECHA DE ENVÍO': toDMY('p_fenv'),
+    'FECHA DE APROBACIÓN': toDMY('p_fapro'),
+    'FECHA DE VENCIMIENTO': toDMY('p_fven'),
+    'CODIGO DE APROBACIÓN': document.getElementById('p_cod').value,
+    'CERTIFICADO PGSST': document.getElementById('p_cert').value,
+    'FECHA PRIMER REPORTE': toDMY('p_fr1'),
+    'PRIMER REPORTE': document.getElementById('p_r1').value,
+    'FECHA SEGUNDO REPORTE': toDMY('p_fr2'),
+    'SEGUNDO REPORTE': document.getElementById('p_r2').value,
+    'OBS': document.getElementById('p_obs').value,
+  };
+  if (!DB.pgsst) DB.pgsst = [];
+  const idx = DB.pgsst.findIndex(p=>p.ID_SUCURSAL===id);
+  if (idx >= 0) DB.pgsst[idx] = rec; else DB.pgsst.push(rec);
+  saveDB();
+  toast('✅ PGSST guardado — dashboard actualizado', 'success');
+  limpiarPgsst();
+  return false;
+}
+
+function limpiarPgsst() {
+  document.getElementById('fPgsst').reset();
+  document.getElementById('modePgsst').textContent = 'Nuevo Registro';
+  document.getElementById('modePgsst').className = 'badge badge-info';
+}
+
+// ============================================================
+//  MOMENTO 2 — ACCIDENTE
+// ============================================================
+function fillAcc() {
+  const id = document.getElementById('a_id').value;
+  if (!id) return;
+  const s = getSuc(id);
+  document.getElementById('a_ubic').value = s.REGIONAL||'';
+  document.getElementById('a_suc').value  = s['NOMBRE ESTANDARIZADO']||'';
+}
+
+function calcDias() {
+  const d1 = document.getElementById('a_desde').value;
+  const d2 = document.getElementById('a_hasta').value;
+  if (d1 && d2) {
+    const diff = Math.round((new Date(d2) - new Date(d1)) / 86400000);
+    document.getElementById('a_dias').value = Math.max(0, diff) + 1;
+  }
+}
+
+function guardarAcc(e) {
+  e.preventDefault();
+  const rec = {
+    'ID_SUCURSAL':  document.getElementById('a_id').value,
+    'Ubicación':    document.getElementById('a_ubic').value,
+    'Sucursal':     document.getElementById('a_suc').value,
+    'Oficina':      document.getElementById('a_ofic').value,
+    'Tipo':         document.getElementById('a_tipo').value,
+    'Mes':          document.getElementById('a_mes').value,
+    'Desde':        toDMY('a_desde'),
+    'Hasta':        toDMY('a_hasta'),
+    'Dias de Baja': document.getElementById('a_dias').value,
+    'OBS':          document.getElementById('a_obs').value,
+    'DAT':          document.getElementById('a_dat').value,
+    'INV.ACC.':     document.getElementById('a_inv').value,
+    'LIB.ACC.':     document.getElementById('a_lib').value,
+  };
+  if (!DB.accidentes) DB.accidentes = [];
+  if (editIdxAcc !== null) {
+    DB.accidentes[editIdxAcc] = rec; editIdxAcc = null;
+    document.getElementById('modeAcc').textContent = 'Nuevo Accidente';
+    document.getElementById('modeAcc').className = 'badge badge-err';
+  } else {
+    DB.accidentes.push(rec);
+  }
+  saveDB();
+  toast('✅ Accidente registrado — dashboard actualizado', 'success');
+  limpiarAcc();
+  return false;
+}
+
+function limpiarAcc() {
+  document.getElementById('fAcc').reset();
+  editIdxAcc = null;
+  document.getElementById('modeAcc').textContent = 'Nuevo Accidente';
+  document.getElementById('modeAcc').className = 'badge badge-err';
+}
+
+// ============================================================
+//  LISTAS
+// ============================================================
+function renderListas() {
+  renderListComite();
+  renderListPgsst();
+  renderListAcc();
+}
+
+function renderListComite() {
+  const data = DB.comite_mixto || [];
+  const el = document.getElementById('lstComite');
+  document.getElementById('cntComite').textContent = data.length + ' registros';
+  if (!data.length) { el.innerHTML = '<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px;">Sin registros cargados</div>'; return; }
+  el.innerHTML = data.map((r,i) => `
+    <div class="rec-item">
+      <div class="rec-id">${r.ID_SUCURSAL||''}</div>
+      <div class="rec-name">${r['NOMBRE ESTANDARIZADO']||''}</div>
+      <div class="rec-meta">${r['Estado']||''}</div>
+      <div class="rec-acts">
+        <button class="btn-xs btn-xs-pri" onclick="editComite('${r.ID_SUCURSAL}')">Editar</button>
+        <button class="btn-xs btn-xs-del" onclick="delComite('${r.ID_SUCURSAL}')">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+function renderListPgsst() {
+  const data = DB.pgsst || [];
+  const el = document.getElementById('lstPgsst');
+  document.getElementById('cntPgsst').textContent = data.length + ' registros';
+  if (!data.length) { el.innerHTML = '<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px;">Sin registros cargados</div>'; return; }
+  el.innerHTML = data.map((r,i) => `
+    <div class="rec-item">
+      <div class="rec-id">${r.ID_SUCURSAL||''}</div>
+      <div class="rec-name">${r['NOMBRE ESTANDARIZADO']||''}</div>
+      <div class="rec-meta">${r['PGSST']||''}</div>
+      <div class="rec-acts">
+        <button class="btn-xs btn-xs-pri" onclick="editPgsst('${r.ID_SUCURSAL}')">Editar</button>
+        <button class="btn-xs btn-xs-del" onclick="delPgsst('${r.ID_SUCURSAL}')">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+function renderListAcc() {
+  const data = DB.accidentes || [];
+  const el = document.getElementById('lstAcc');
+  document.getElementById('cntAcc').textContent = data.length + ' registros';
+  if (!data.length) { el.innerHTML = '<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px;">Sin accidentes registrados</div>'; return; }
+  el.innerHTML = data.map((r,i) => `
+    <div class="rec-item">
+      <div class="rec-id">${r.ID_SUCURSAL||'N/A'}</div>
+      <div class="rec-name">${r['Oficina']||r['Sucursal']||''} · ${r['Mes']||''}</div>
+      <div class="rec-meta" style="color:var(--danger);font-weight:700;">${r['Dias de Baja']||0} días</div>
+      <div class="rec-acts">
+        <button class="btn-xs btn-xs-pri" onclick="editAcc(${i})">Editar</button>
+        <button class="btn-xs btn-xs-del" onclick="delAcc(${i})">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+// ============================================================
+//  EDITAR / ELIMINAR
+// ============================================================
+function editComite(id) {
+  setModo(2); setSubtab('comite');
+  document.getElementById('c_id').value = id; fillComite();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function delComite(id) {
+  if (!confirm(`¿Eliminar comité de ${id}?`)) return;
+  DB.comite_mixto = DB.comite_mixto.filter(c=>c.ID_SUCURSAL!==id);
+  saveDB(); toast('Registro eliminado', 'error');
+}
+function editPgsst(id) {
+  setModo(2); setSubtab('pgsst');
+  document.getElementById('p_id').value = id; fillPgsst();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function delPgsst(id) {
+  if (!confirm(`¿Eliminar PGSST de ${id}?`)) return;
+  DB.pgsst = DB.pgsst.filter(p=>p.ID_SUCURSAL!==id);
+  saveDB(); toast('Registro eliminado', 'error');
+}
+function editAcc(idx) {
+  const r = DB.accidentes[idx]; editIdxAcc = idx;
+  setModo(2); setSubtab('acc');
+  document.getElementById('a_id').value   = r.ID_SUCURSAL||'';
+  document.getElementById('a_ofic').value = r['Oficina']||'';
+  document.getElementById('a_tipo').value = r['Tipo']||'';
+  document.getElementById('a_mes').value  = r['Mes']||'';
+  setDate('a_desde', r['Desde']); setDate('a_hasta', r['Hasta']);
+  document.getElementById('a_dias').value = r['Dias de Baja']||'';
+  document.getElementById('a_dat').value  = r['DAT']||'';
+  document.getElementById('a_inv').value  = r['INV.ACC.']||'';
+  document.getElementById('a_lib').value  = r['LIB.ACC.']||'';
+  document.getElementById('a_obs').value  = r['OBS']||'';
+  fillAcc();
+  document.getElementById('modeAcc').textContent = 'Editando accidente';
+  document.getElementById('modeAcc').className = 'badge badge-warn';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function delAcc(idx) {
+  if (!confirm('¿Eliminar este accidente?')) return;
+  DB.accidentes.splice(idx,1);
+  saveDB(); toast('Accidente eliminado','error');
+}
+
+// ============================================================
+//  TOAST
+// ============================================================
+function toast(msg, type='info') {
+  const colors = {success:'#16a34a', error:'#dc2626', info:'#0891b2', warn:'#d97706'};
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.style.background = colors[type]||colors.info;
+  el.textContent = msg;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .4s'; setTimeout(()=>el.remove(),400); },3500);
+}
+
+function mostrarAlertaTop(type, msg) {
+  const map = {ok:'alert-ok', warn:'alert-warn', err:'alert-err', info:'alert-info'};
+  document.getElementById('alertTop').innerHTML = `<div class="alert ${map[type]||'alert-info'}">${msg}</div>`;
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+initDB();
+populateSelects();
+renderListas();
+</script>
+</body>
+</html>
